@@ -95,3 +95,7 @@ td select { min-height: 2.25rem; border: 1.5px solid #8a929b; border-radius: 4px
 .dlg { border: 0; border-radius: 6px; padding: 1.4rem; width: min(44rem, 94vw); max-height: 92vh; overflow: auto; } .dlg::backdrop { background: rgb(0 0 0 / 0.55); } .dlg h2 { margin-top: 0; }
 
 .nw { white-space: nowrap; }
+.photo-band { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(0.9rem, 2.4vw, 1.5rem); padding-block: 2.5rem 0.5rem; }
+.photo-band .ph { aspect-ratio: 4 / 3; border-radius: 6px; border-top: 6px solid var(--blue); }
+.photo-band .ph:nth-child(2) { border-top-color: #ffb02e; } .photo-band .ph:nth-child(3) { border-top-color: var(--graphite); }
+@media (max-width: 44rem) { .photo-band { grid-template-columns: 1fr; } .photo-band .ph { aspect-ratio: 16 / 10; } }

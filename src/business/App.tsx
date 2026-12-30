@@ -23,7 +23,7 @@ import { NavLinks, SiteMap } from "../shared/Nav";
 import { About, Club, Contact, Corner, Delivery, Faq, Prescription, Privacy, Refill, Returns, Rules, Services, Tips } from "../shared/pages";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
-import { Avatar, Splash, store, use3D, useNow, useRoute } from "../shared/ui";
+import { Photo, Splash, store, use3D, useNow, useRoute } from "../shared/ui";
 
 const Bars3D = lazy(() => import("./Bars3D"));
 import Admin from "./Admin";
@@ -90,7 +90,7 @@ export default function App() {
         <div className="wrap">
           <SiteMap nav={NAV.business} pages={SITEMAP.business} />
           <p><b>{SHOP.name}</b>, {SHOP.address}. Drug licence {COMPLIANCE.licence.numbers.join(" and ")}. Pharmacist {COMPLIANCE.pharmacist.name}, no. {COMPLIANCE.pharmacist.number}. Stock updated {longDate(db.updated)}.</p>
-          <p>This is a sample website. The shop, people, numbers and prices are made up. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
+          <p>This is a sample website. The shop, people, numbers and prices are made up, and the photos are stock images. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
         </div>
       </footer>
     </>
@@ -129,6 +129,12 @@ function Home({ now, fresh, stock }: { now: Date; fresh: { level: string; text: 
           </div>
         </div>
       </section>
+      <section className="wrap photo-band" aria-label="Photos of a chemist's shop (stock photos)">
+        <Photo name="counter" alt="A pharmacist handing a medicine bottle to a customer across the counter" w={900} h={675} />
+        <Photo name="delivery" alt="A delivery rider on a scooter with an orange insulated bag" w={900} h={675} />
+        <Photo name="pressure" alt="Hands taking a blood pressure reading with a cuff and gauge" w={900} h={675} />
+      </section>
+
       <section className="wrap pad">
         <h2>Browse by kind</h2>
         <ul className="rows">
