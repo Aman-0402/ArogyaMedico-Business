@@ -14,7 +14,7 @@
  * libraries and images used here keep their own licenses.
  */
 
-import { Clock, MapPin, Menu, MessageCircle, Minus, Phone, Plus, Search, ShieldCheck, X } from "lucide-react";
+import { MapPin, Menu, MessageCircle, Minus, Phone, Plus, Search, ShieldCheck, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CHOOSER_URL, COMPLIANCE, RULES, SHOP } from "../shared/data.js";
 import { groupHours, longDate, openStatus, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
@@ -23,7 +23,7 @@ import { NavLinks, SiteMap } from "../shared/Nav";
 import { About, Club, Contact, Corner, Delivery, Faq, Prescription, Privacy, Refill, Returns, Rules, Services, Tips } from "../shared/pages";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
-import { Avatar, store, use3D, useNow, useRoute } from "../shared/ui";
+import { Avatar, Splash, store, use3D, useNow, useRoute } from "../shared/ui";
 
 const Bars3D = lazy(() => import("./Bars3D"));
 import Admin from "./Admin";
@@ -51,6 +51,7 @@ export default function App() {
   return (
     <>
       <a className="skip" href="#main">Skip to the main part</a>
+      <Splash id="business" name={SHOP.name} tag={SHOP.tagline} />
       <Ribbon id="business" />
       <header className="head">
         <div className="wrap head-in">
@@ -106,7 +107,7 @@ function Home({ now, fresh, stock }: { now: Date; fresh: { level: string; text: 
       <section className="hero">
         <div className="wrap hero-in">
           <div>
-            <p className={`chip ${status.open ? "ok" : ""}`}><Clock size={16} aria-hidden />{status.text}</p>
+            <p className={`status ${status.open ? "ok" : ""}`}>{status.text}</p>
             <h1>Is your medicine in stock? Check before you walk over.</h1>
             <p className="lead">Our stock board is updated by the pharmacist every week. Search, add to your order and send it on WhatsApp.</p>
             <form className="bigsearch" role="search" onSubmit={(e) => { e.preventDefault(); location.hash = `#/medicines?q=${encodeURIComponent(q)}`; }}>
