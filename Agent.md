@@ -22,7 +22,7 @@ Nineteen pages (the twelve of Basic plus care pages by condition, a refill club,
 - Keep `noindex` on every page. No real business names, prices, photos or people. No invented reviews. No online payment. Pictures are drawn in code.
 - Never list or take orders for Schedule H1, narcotic, psychotropic or Schedule X medicines. Schedule H items are marked Prescription needed.
 - No cure promises, no results claims, no before-and-after. The site is general information, not medical advice.
-- Content width at most 1450px. Very good at 390px with a menu button. No sideways scroll from 320 to 2560px. Respect `prefers-reduced-motion`. Phones get no 3D.
+- Content width at most 1450px. Very good at 390px with a menu button. No sideways scroll from 320 to 2560px. Respect `prefers-reduced-motion`. The Home page has no 3D on any screen: it is a chemist's counter (stock strip, Rx stamp, refill calculator, licence plate), not a showpiece.
 - Every source file keeps the `/*! ... */` copyright block (an HTML comment in html). Put it on every new file.
 - Format with `npx prettier --no-semi --single-quote --print-width 140` only on files you changed.
 - Run `npm test`, `npm run check`, `npm run build` before each push. Preview needs `npx vite preview --base /ArogyaMedico-Business/`.
@@ -35,11 +35,11 @@ Nineteen pages (the twelve of Basic plus care pages by condition, a refill club,
 | Path | What |
 |---|---|
 | `index.html`, `404.html` | The page and the not-found page. Both carry `noindex` |
-| `src/business/` | `src/business/App.tsx` (the 19 pages), `Admin.tsx` (tabs are routes, `#/admin/<tab>`), `Overview.tsx` (the Today page and the phone preview), `HowItWorks.tsx` (flow diagrams), `db.ts`, `Bars3D.tsx` (lazy), `business.css` |
+| `src/business/` | `src/business/App.tsx` (the 19 pages), `Admin.tsx` (tabs are routes, `#/admin/<tab>`), `Overview.tsx` (the Today page and the phone preview), `HowItWorks.tsx` (flow diagrams), `db.ts`, `Home.tsx` (the home page), `Strip.tsx` (the stock shelf drawn as a foil blister strip), `useHeaderHide.ts`, `business.css` |
 | `src/shared/data.js` | The made-up shop, licence, pharmacist, rules, stock list (40 items), branches, the four plans and the plan guide text. `CHOOSER_URL` and each plan's `url` are here |
 | `src/shared/sitemap.js` | The one list of pages for each plan, the dashboard page and the menus. Plan cards, the plan guide, footers and tests read it |
 | `src/shared/logic.js` | Open status, weekly-update check, expiry, search, alternatives, prices, order message, refill plan. Tested in `test/logic.test.mjs` |
-| `src/shared/ui.tsx` | `useNow`, `useRoute`, `QrCode`, `Avatar`, `store`, `use3D` |
+| `src/shared/ui.tsx` | `useNow`, `useRoute`, `QrCode`, `Avatar`, `store`, `use3D` (shared copy, unused here) |
 | `src/shared/PlanGuide.tsx` | The "What this plan includes" page and the ribbon on top |
 | `vite.config.ts` | Base `/ArogyaMedico-Business/` on build, the content security policy tag, font preloads |
 | `recover.ts` | Reloads once by itself if a deploy removed the files an old cached page asks for |
@@ -59,7 +59,8 @@ The state drug regulator (FSDA) directs every retail pharmacy to run a public we
 ## Progress
 
 - 2026-12-30: this plan moved into its own repository, with its own address, workflow and docs. Plan sizes: Starter 5 pages, Basic 12, Business 19 and a dashboard, Premium 23 and a group dashboard. Lighthouse on the built site: accessibility and best practices 100, layout shift 0.
-- 2026-12-31: three stock photos under the Home hero (`.photo-band`) and a pharmacist portrait for the licence spots (`Avatar` in `src/shared/ui.tsx` now draws `public/photos/pharmacist.webp`). Photos are Pexels stand-ins credited in `PHOTOS.md`; keep brand names and logos out of frame (the first counter photo showed a store badge and was swapped) and keep the footer line that says they are stock images. The dashboard stays full width.
+- 2026-12-31 (earlier, replaced by the entry below): three stock photos under the Home hero (`.photo-band`) and a pharmacist portrait for the licence spots (`Avatar` in `src/shared/ui.tsx` now draws `public/photos/pharmacist.webp`). Photos are Pexels stand-ins credited in `PHOTOS.md`; keep brand names and logos out of frame (the first counter photo showed a store badge and was swapped) and keep the footer line that says they are stock images. The dashboard stays full width.
+- 2026-12-31: Home redesigned as a chemist's counter after the owner found the 3D bars and the generic hero wrong for a pharmacy. `three` was removed. The hero is "Check the shelf before you walk over" with search and a **foil blister strip** (`Strip.tsx`): one pocket per medicine, full pill in stock, half pill running low, dashed empty pocket out of stock; tapping a pocket shows the medicine and Add to my order. Then three ways to get medicine (dashed perforation columns), a prescription band with a CSS "Rx checked by the pharmacist" stamp, care corners, an inline refill calculator, a licence plate in Plex Mono beside the pharmacist card, and a structured footer licence block. The header is light and hides on scroll down (`useHeaderHide`); phones get a quick bar (call, WhatsApp, My order) and a body-scroll-locked menu sheet. The class for the prescription band is `.rxband` (the old `.rx` is the small "Prescription needed" badge: do not reuse it). The `.photo-band` and `delivery.webp` were dropped. Basic keeps its own 3D strip.
 
 ## Copyright header
 

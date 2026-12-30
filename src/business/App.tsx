@@ -14,24 +14,22 @@
  * libraries and images used here keep their own licenses.
  */
 
-import { MapPin, Menu, MessageCircle, Minus, Phone, Plus, Search, ShieldCheck, X } from "lucide-react";
+import { Menu, MessageCircle, Minus, Phone, Plus, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { CATEGORIES, CHOOSER_URL, COMPLIANCE, RULES, SHOP } from "../shared/data.js";
-import { groupHours, longDate, openStatus, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
-import { lazy, Suspense } from "react";
+import { CATEGORIES, CHOOSER_URL, COMPLIANCE, SHOP } from "../shared/data.js";
+import { longDate, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
 import { NavLinks, SiteMap } from "../shared/Nav";
 import { About, Club, Contact, Corner, Delivery, Faq, Prescription, Privacy, Refill, Returns, Rules, Services, Tips } from "../shared/pages";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
-import { Photo, Splash, store, use3D, useNow, useRoute } from "../shared/ui";
-
-const Bars3D = lazy(() => import("./Bars3D"));
+import { Splash, store, useNow, useRoute } from "../shared/ui";
 import Admin from "./Admin";
 import { nextId, update, useDb, type Item } from "./db";
+import Home from "./Home";
+import { useHeaderHide } from "./useHeaderHide";
 
 type Line = { id: number; qty: number };
 const cartStore = store<Line[]>("arogya-business-cart", []);
-const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SHOP.mapQuery)}`;
 
 export default function App() {
   const route = useRoute();
@@ -40,8 +38,17 @@ export default function App() {
   const db = useDb();
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
   const [menu, setMenu] = useState(false);
+  const { away, lifted, show } = useHeaderHide(menu);
   useEffect(() => cartStore.set(cart), [cart]);
   useEffect(() => { setMenu(false); scrollTo(0, 0); }, [route]);
+  useEffect(() => {
+    if (!menu) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    addEventListener("keydown", onKey);
+    return () => { document.body.style.overflow = before; removeEventListener("keydown", onKey); };
+  }, [menu]);
   const add = (id: number) => setCart((c) => (c.some((l) => l.id === id) ? c.map((l) => (l.id === id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { id, qty: 1 }]));
   const change = (id: number, d: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }])));
   const fresh = stockFreshness(db.updated, now);
@@ -53,9 +60,9 @@ export default function App() {
       <a className="skip" href="#main">Skip to the main part</a>
       <Splash id="business" name={SHOP.name} tag={SHOP.tagline} />
       <Ribbon id="business" />
-      <header className="head">
+      <header className={`head${away ? " away" : ""}${lifted ? " lifted" : ""}`} onFocusCapture={show}>
         <div className="wrap head-in">
-          <a className="brand" href="#/"><span className="cross" aria-hidden>+</span>{SHOP.name}</a>
+          <a className="brand" href="#/"><svg className="cross" viewBox="0 0 24 24" aria-hidden><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" /></svg><span>{SHOP.name}<small>Chemist and druggist</small></span></a>
           <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? <X size={22} aria-label="Close menu" /> : <Menu size={22} aria-label="Open menu" />}</button>
           <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
             <NavLinks nav={NAV.business} pages={SITEMAP.business} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
@@ -64,7 +71,7 @@ export default function App() {
         </div>
       </header>
       <main id="main">
-        {route === "" && <Home now={now} fresh={fresh} stock={db.stock} />}
+        {route === "" && <Home now={now} stock={db.stock} updated={db.updated} fresh={fresh} qty={(id) => cart.find((l) => l.id === id)?.qty ?? 0} add={add} />}
         {route === "medicines" && <Medicines stock={db.stock} add={add} cart={cart} updated={db.updated} />}
         {route === "order" && <Order stock={db.stock} cart={cart} change={change} clear={() => setCart([])} />}
         {route === "prescription" && <Prescription />}
@@ -89,60 +96,22 @@ export default function App() {
       <footer className="foot">
         <div className="wrap">
           <SiteMap nav={NAV.business} pages={SITEMAP.business} />
-          <p><b>{SHOP.name}</b>, {SHOP.address}. Drug licence {COMPLIANCE.licence.numbers.join(" and ")}. Pharmacist {COMPLIANCE.pharmacist.name}, no. {COMPLIANCE.pharmacist.number}. Stock updated {longDate(db.updated)}.</p>
+          <div className="foot-lic">
+            <p><b>{SHOP.name}</b>, {SHOP.address}</p>
+            <dl>
+              <div><dt>Drug licence</dt><dd className="mono">{COMPLIANCE.licence.numbers.join("  ")}</dd></div>
+              <div><dt>Pharmacist</dt><dd>{COMPLIANCE.pharmacist.name}, {COMPLIANCE.pharmacist.degree}. Registration no. <span className="mono">{COMPLIANCE.pharmacist.number}</span></dd></div>
+              <div><dt>Stock updated</dt><dd>{longDate(db.updated)}</dd></div>
+            </dl>
+          </div>
           <p>This is a sample website. The shop, people, numbers and prices are made up, and the photos are stock images. <a href={CHOOSER_URL}>See the other plans</a>. Website by Aman Raj, <a href="https://aman-0402.github.io/freelancer/work/arogya-medico/start/">pick the features you want</a>.</p>
         </div>
       </footer>
-    </>
-  );
-}
-
-function Home({ now, fresh, stock }: { now: Date; fresh: { level: string; text: string }; stock: Item[] }) {
-  const status = openStatus(SHOP.hours, now);
-  const [q, setQ] = useState("");
-  const n = (s: string) => stock.filter((i) => i.stock === s).length;
-  const threeD = use3D();
-  return (
-    <>
-      <section className="hero">
-        <div className="wrap hero-in">
-          <div>
-            <p className={`status ${status.open ? "ok" : ""}`}>{status.text}</p>
-            <h1>Is your medicine in stock? Check before you walk over.</h1>
-            <p className="lead">Our stock board is updated by the pharmacist every week. Search, add to your order and send it on WhatsApp.</p>
-            <form className="bigsearch" role="search" onSubmit={(e) => { e.preventDefault(); location.hash = `#/medicines?q=${encodeURIComponent(q)}`; }}>
-              <Search size={20} aria-hidden /><label className="sr" htmlFor="home-q">Search the stock board</label>
-              <input id="home-q" type="search" placeholder="Search a medicine or brand" value={q} onChange={(e) => setQ(e.target.value)} />
-              <button className="btn primary" type="submit">Search</button>
-            </form>
-          </div>
-          <div className="board" aria-label="Stock board">
-            <h2>Stock board</h2>
-            <p className={`fresh ${fresh.level}`}><ShieldCheck size={16} aria-hidden />{fresh.text}</p>
-            <dl>
-              <div><dt>In stock</dt><dd className="g">{n("in")}</dd></div>
-              <div><dt>Running low</dt><dd className="a">{n("low")}</dd></div>
-              <div><dt>Out of stock</dt><dd className="r">{n("out")}</dd></div>
-            </dl>
-            {threeD && <Suspense fallback={null}><Bars3D values={[n("in"), n("low"), n("out")]} /></Suspense>}
-            <p className="fine">{stock.length} medicines and products listed.</p>
-          </div>
-        </div>
-      </section>
-      <section className="wrap photo-band" aria-label="Photos of a chemist's shop (stock photos)">
-        <Photo name="counter" alt="A pharmacist handing a medicine bottle to a customer across the counter" w={900} h={675} />
-        <Photo name="delivery" alt="A delivery rider on a scooter with an orange insulated bag" w={900} h={675} />
-        <Photo name="pressure" alt="Hands taking a blood pressure reading with a cuff and gauge" w={900} h={675} />
-      </section>
-
-      <section className="wrap pad">
-        <h2>Browse by kind</h2>
-        <ul className="rows">
-          {CATEGORIES.map((c) => (
-            <li key={c.id}><a href={`#/medicines?cat=${c.id}`}><span>{c.label}</span><small>{stock.filter((i) => i.cat === c.id).length} items</small></a></li>
-          ))}
-        </ul>
-      </section>
+      <nav className="quickbar" aria-label="Quick actions">
+        <a className="btn" href={`tel:+91${SHOP.phone}`} aria-label="Call the shop"><Phone size={20} aria-hidden /></a>
+        <a className="btn" href={whatsappUrl(SHOP.phone, `Hello ${SHOP.name}, I have a question.`)} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden />WhatsApp</a>
+        <a className="btn primary" href="#/order">{count > 0 ? `My order (${count})` : "My order"}</a>
+      </nav>
     </>
   );
 }
