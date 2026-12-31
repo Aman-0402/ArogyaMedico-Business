@@ -15,19 +15,36 @@
  */
 
 import { Menu, MessageCircle, Minus, Phone, Plus, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CHOOSER_URL, COMPLIANCE, SHOP } from "../shared/data.js";
 import { longDate, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
 import { NavLinks, SiteMap } from "../shared/Nav";
-import { About, Club, Contact, Corner, Delivery, Faq, Prescription, Privacy, Refill, Returns, Rules, Services, Tips } from "../shared/pages";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { ContactTiles, Plates } from "../shared/phone";
+import { PageFlow, useWarm } from "../shared/pageflow";
 import { Splash, store, useNow, useRoute } from "../shared/ui";
-import Admin from "./Admin";
 import { nextId, update, useDb, type Item } from "./db";
 import Home from "./Home";
 import { useHeaderHide } from "./useHeaderHide";
+
+// The pages after Home, and the shop dashboard, load in chunks of their own, so the first visit carries only what Home needs.
+const loadLater = () => import("./later");
+const loadAdmin = () => import("./Admin");
+const Admin = lazy(loadAdmin);
+const About = lazy(() => loadLater().then((m) => ({ default: m.About })));
+const Club = lazy(() => loadLater().then((m) => ({ default: m.Club })));
+const Contact = lazy(() => loadLater().then((m) => ({ default: m.Contact })));
+const Corner = lazy(() => loadLater().then((m) => ({ default: m.Corner })));
+const Delivery = lazy(() => loadLater().then((m) => ({ default: m.Delivery })));
+const Faq = lazy(() => loadLater().then((m) => ({ default: m.Faq })));
+const Prescription = lazy(() => loadLater().then((m) => ({ default: m.Prescription })));
+const Privacy = lazy(() => loadLater().then((m) => ({ default: m.Privacy })));
+const Refill = lazy(() => loadLater().then((m) => ({ default: m.Refill })));
+const Returns = lazy(() => loadLater().then((m) => ({ default: m.Returns })));
+const Rules = lazy(() => loadLater().then((m) => ({ default: m.Rules })));
+const Services = lazy(() => loadLater().then((m) => ({ default: m.Services })));
+const Tips = lazy(() => loadLater().then((m) => ({ default: m.Tips })));
 
 type Line = { id: number; qty: number };
 const cartStore = store<Line[]>("arogya-business-cart", []);
@@ -37,6 +54,7 @@ export default function App() {
   const page = route.split("/")[0];
   const now = useNow();
   const db = useDb();
+  useWarm(loadLater);
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
   const [menu, setMenu] = useState(false);
   const { away, lifted, show } = useHeaderHide(menu);
@@ -55,7 +73,7 @@ export default function App() {
   const fresh = stockFreshness(db.updated, now);
   const count = cart.reduce((n, l) => n + l.qty, 0);
 
-  if (page === "admin") return <Admin />;
+  if (page === "admin") return <PageFlow k="admin"><Admin /></PageFlow>;
   return (
     <>
       <a className="skip" href="#main">Skip to the main part</a>
@@ -67,12 +85,13 @@ export default function App() {
           <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? <X size={22} aria-label="Close menu" /> : <Menu size={22} aria-label="Open menu" />}</button>
           <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
             <NavLinks nav={NAV.business} pages={SITEMAP.business} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
-            <a className="admin-link" href="#/admin">Shop login</a>
+            <a className="admin-link" href="#/admin" onPointerEnter={() => void loadAdmin()} onFocus={() => void loadAdmin()} onTouchStart={() => void loadAdmin()}>Shop login</a>
             <ContactTiles className="kit-sheet-tiles" />
           </nav>
         </div>
       </header>
       <main id="main">
+        <PageFlow k={route}>
         {route === "" && <Home now={now} stock={db.stock} updated={db.updated} fresh={fresh} qty={(id) => cart.find((l) => l.id === id)?.qty ?? 0} add={add} />}
         {route === "medicines" && <Medicines stock={db.stock} add={add} cart={cart} updated={db.updated} />}
         {route === "order" && <Order stock={db.stock} cart={cart} change={change} clear={() => setCart([])} />}
@@ -94,6 +113,7 @@ export default function App() {
         {route === "returns" && <Returns />}
         {route === "plan" && <PlanGuide id="business" accent="#12803f" />}
         {!SITEMAP.business.some((p) => p.id === route) && route !== "plan" && <section className="wrap pad"><h1>Page not found</h1><a href="#/">Go to the home page</a></section>}
+        </PageFlow>
       </main>
       <footer className="foot">
         <div className="wrap">
