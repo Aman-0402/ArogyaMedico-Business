@@ -18,7 +18,7 @@ import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { lightRenderer } from "../shared/phone";
-import { CHARM_OF, dimFor, kindsFor, pickNearest, rnd, scatter } from "./scene.js";
+import { CHARM_OF, kindsFor, pickNearest, rnd, scatter } from "./scene.js";
 
 export type Sel = { kind: string; n: number } | null;
 export type SceneApi = { openNext: () => void; close: () => void };
@@ -36,10 +36,10 @@ const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 const TONES = [0x3b6ae8, 0xf0a030, 0x2fa35c, 0xff6b8b, 0xb79be3, 0x39c6c6];
 
 /**
- * The backdrop of the Home page: capsules, tablets, caplets, blister strips, pill bottles, syrup bottles and tubes floating in
- * a deep blue gradient, lit like a product shot (a room reflection, a key light and a cobalt and an amber rim). It fills the
- * window and drifts slower than the page as you scroll. Tap or click one and it comes forward and opens, a small gold charm
- * rises out of it and the page shows that medicine from the shop's list. Only one piece is open at a time.
+ * The first screen of the Home page: capsules, tablets, caplets, blister strips, pill bottles, syrup bottles and tubes floating in
+ * a deep blue gradient, lit like a product shot (a room reflection, a key light and a cobalt and an amber rim). It fills the right
+ * half of the hero on a wide screen and a square under the words on a phone. Tap or click one and it comes forward and opens, a
+ * small gold charm rises out of it and the page shows that medicine from the shop's list. Only one piece is open at a time.
  */
 export default function Scene3D({ onSelect, api }: Props) {
   const stage = useRef<HTMLDivElement>(null);
@@ -49,6 +49,7 @@ export default function Scene3D({ onSelect, api }: Props) {
   useEffect(() => {
     const el = stage.current!;
     const layer = el.parentElement as HTMLElement;
+    const hero = (layer.closest(".hero") as HTMLElement | null) ?? layer;
     let renderer: THREE.WebGLRenderer;
     const light = lightRenderer();
     try { renderer = new THREE.WebGLRenderer({ antialias: !light || devicePixelRatio < 2, alpha: true, powerPreference: light ? "low-power" : "high-performance" }); } catch { return; }
@@ -58,9 +59,10 @@ export default function Scene3D({ onSelect, api }: Props) {
     renderer.domElement.style.cssText = "width:100%;height:100%;display:block";
     renderer.domElement.setAttribute("aria-hidden", "true");
     el.appendChild(renderer.domElement);
+    layer.classList.add("live");
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x141b33, 20, 44);
+    scene.fog = new THREE.Fog(0x141b33, 19, 40);
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     const D = 16, FOV = 32;
@@ -194,8 +196,8 @@ export default function Scene3D({ onSelect, api }: Props) {
     };
 
     // The pieces
-    const S = light ? 1.15 : 1.12;
-    const count = light ? 16 : 34;
+    const S = light ? 1.2 : 1.1;
+    const count = light ? 8 : 13;
     const kinds = kindsFor(count);
     const sizeOf: Record<Kind, number> = { capsule: 0.8, tablet: 0.95, caplet: 0.85, strip: 0.85, pillbottle: 0.72, syrup: 0.62, tube: 0.7 };
     const riseBy: Record<Kind, number> = { capsule: 1.6, tablet: 1.15, caplet: 1.2, strip: 1.0, pillbottle: 1.5, syrup: 1.7, tube: 1.5 };
@@ -213,26 +215,22 @@ export default function Scene3D({ onSelect, api }: Props) {
         display: new THREE.Quaternion().setFromEuler(display[k]), rise: riseBy[k] * s, parts, open: false, p: 0, hv: 0 };
     });
 
-    // Where each piece floats. The first screen keeps the left side clear on a wide window, where the headline sits.
-    const vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(FOV / 2)), span = vh * 2.2;
-    let vw = vh, lastW = 0, pageH = 1, camY = 0;
-    const place = () => {
-      const pts = scatter(things.length, { w: vw * 1.08, h: span + vh * 0.9, seed: 5 });
-      things.forEach((t, i) => {
-        const p = pts[i]; let x = p.x; const y = vh * 0.45 + p.y;
-        if (vw / vh > 1.25 && y > -vh * 0.6 && x < -vw * 0.05) x = -x * 0.8 + vw * 0.08;
-        t.base.set(x, y, p.z);
-      });
+    // The pieces float in the box the hero gives the scene: the right half of a wide hero, a square under the words on a phone.
+    const vh = 2 * D * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    let lastKey = "";
+    const place = (vw: number) => {
+      const pts = scatter(things.length, light ? { w: vw * 0.86, h: vh * 0.8, zMin: -1.5, zMax: 0.6, seed: 5 } : { w: vw * 0.92, h: vh * 0.9, zMin: -3, zMax: 1.4, seed: 5 });
+      things.forEach((t, i) => { const p = pts[i]; t.base.set(p.x, vh * 0.45 + p.y, p.z); });
     };
     const size = () => {
-      const w = innerWidth, h = innerHeight;
+      const w = el.clientWidth, h = el.clientHeight;
+      if (!w || !h) return;
       renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
-      vw = vh * (w / h); pageH = Math.max(1, document.documentElement.scrollHeight - h);
-      if (Math.abs(w - lastW) > 1) { lastW = w; place(); }
+      const key = `${w}x${h}`;
+      if (key !== lastKey) { lastKey = key; place(vh * (w / h)); }
     };
     size();
-    const ro = new ResizeObserver(size); ro.observe(document.body);
-    addEventListener("resize", size);
+    const ro = new ResizeObserver(size); ro.observe(el);
 
     const charmOf = (t: Thing) => CHARM_OF[t.kind] as "atom" | "cross" | "molecule";
     const select = (t: Thing | null) => {
@@ -243,35 +241,24 @@ export default function Scene3D({ onSelect, api }: Props) {
 
     // Which piece is under a point on the screen, measured in pixels with a generous circle so a finger can hit a small one.
     const v = new THREE.Vector3();
-    const project = (t: Thing, coarse: boolean) => {
+    const project = (t: Thing, coarse: boolean, rc: DOMRect) => {
       v.copy(t.o.position).project(camera);
-      const ppu = innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.position.distanceTo(t.o.position));
-      return { x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, r: Math.max(coarse ? 38 : 24, 0.95 * t.s * ppu), z: v.z };
+      const ppu = rc.height / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * camera.position.distanceTo(t.o.position));
+      return { x: rc.left + (v.x * 0.5 + 0.5) * rc.width, y: rc.top + (-v.y * 0.5 + 0.5) * rc.height, r: Math.max(coarse ? 38 : 24, 0.95 * t.s * ppu) };
     };
     const pickAt = (cx: number, cy: number, coarse: boolean) => {
+      const rc = renderer.domElement.getBoundingClientRect();
+      if (cx < rc.left || cx > rc.right || cy < rc.top || cy > rc.bottom) return null;
       camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-      const i = pickNearest(things.map((t) => project(t, coarse)), cx, cy);
+      const i = pickNearest(things.map((t) => project(t, coarse, rc)), cx, cy);
       return i < 0 ? null : things[i];
     };
     api.current = {
       close: () => select(null),
-      openNext: () => {
-        camera.updateMatrixWorld(); camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-        let best: Thing | null = null, bd = Infinity;
-        for (const t of things) {
-          if (t.open) continue;
-          const p = project(t, false);
-          if (p.x < 40 || p.x > innerWidth - 40 || p.y < innerHeight * 0.12 || p.y > innerHeight * 0.88) continue;
-          const d = Math.hypot(p.x - innerWidth * 0.62, p.y - innerHeight * 0.5);
-          if (d < bd) { bd = d; best = t; }
-        }
-        select(best ?? things.find((t) => !t.open) ?? null);
-      },
+      openNext: () => { const closed = things.filter((t) => !t.open); select(closed[Math.floor(Math.random() * closed.length)] ?? null); },
     };
 
-    // Only the bare background counts: not links, controls, cards, the header, photos or the page's own panels.
-    const SOLID = "a, button, input, select, textarea, summary, label, img, header, .head, .foot, .tb, .tb-root, .med-pop, .strip, .refill, .plate, .pharm-card, .calc, .stamp, .ribbon, .splash";
-    const skip = (t: EventTarget | null) => !!(t as Element | null)?.closest?.(SOLID);
+    const skip = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("a, button, input, select, textarea, summary, label, .med-pop");
     let down: { x: number; y: number; t: number } | null = null, hover: Thing | null = null;
     const pdown = (e: PointerEvent) => { if (e.isPrimary && (e.pointerType !== "mouse" || e.button === 0)) down = { x: e.clientX, y: e.clientY, t: performance.now() }; };
     const pcancel = () => { down = null; };
@@ -286,25 +273,22 @@ export default function Scene3D({ onSelect, api }: Props) {
       mouse.x = (e.clientX / innerWidth - 0.5) * 2; mouse.y = (e.clientY / innerHeight - 0.5) * 2;
       if (e.pointerType !== "mouse") return;
       hover = skip(e.target) ? null : pickAt(e.clientX, e.clientY, false);
-      document.body.classList.toggle("can-pick", !!hover);
+      hero.classList.toggle("can-pick", !!hover);
     };
-    const pleave = () => { hover = null; document.body.classList.remove("can-pick"); };
-    document.addEventListener("pointerdown", pdown); document.addEventListener("pointerup", pup); document.addEventListener("pointercancel", pcancel);
-    document.addEventListener("pointermove", pmove); document.documentElement.addEventListener("pointerleave", pleave);
+    const pleave = () => { hover = null; hero.classList.remove("can-pick"); };
+    hero.addEventListener("pointerdown", pdown); hero.addEventListener("pointerup", pup); hero.addEventListener("pointercancel", pcancel);
+    hero.addEventListener("pointermove", pmove); hero.addEventListener("pointerleave", pleave);
 
-    let raf = 0, last = 0;
+    let visible = true, raf = 0, last = 0;
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) loop(); }, { threshold: 0 }); io.observe(el);
     const clock = new THREE.Clock();
-    const narrow = innerWidth < 900;
     function loop(now = 0) {
       cancelAnimationFrame(raf);
-      if (document.hidden) return;
+      if (!visible || document.hidden) return;
       raf = requestAnimationFrame(loop);
       if (light && now - last < 30) return; // about 30 frames a second on a phone
       last = now;
       const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
-      const sy = scrollY;
-      camY += (-(sy / pageH) * span - camY) * 0.12;
-      layer.style.setProperty("--dim", dimFor(sy, innerHeight, narrow).toFixed(3));
       for (const t of things) {
         const target = t.open ? 1 : 0;
         t.p += (target - t.p) * (1 - Math.exp(-dt * 4.2)); if (Math.abs(target - t.p) < 0.001) t.p = target;
@@ -319,7 +303,7 @@ export default function Scene3D({ onSelect, api }: Props) {
         else if (t.kind === "tablet") { a.position.x = 0.5 * e; a.rotation.z = -0.5 * e; b.position.x = -0.5 * e; b.rotation.z = 0.5 * e; }
         else if (t.kind === "caplet") { a.position.x = -0.5 * e; a.rotation.z = 0.4 * e; b.position.x = 0.5 * e; b.rotation.z = -0.4 * e; }
         else if (t.kind === "strip") { a.position.set(0, 0.5 * e, -0.1 * e); a.rotation.x = -1.2 * e; }
-        else if (t.kind === "tube") a.position.set(0.35 * e, 1.08 + 0.9 * e, 0), a.rotation.set(0, 5 * e, -0.5 * e);
+        else if (t.kind === "tube") a.position.set(0.35 * e, 1.08 + 0.9 * e, 0), a.rotation.set(0, 5 * e, -0.7 * e);
         else { const y0 = t.kind === "syrup" ? 1.07 : 0.9; a.position.set(0.55 * e, y0 + 1.0 * e + Math.sin(Math.PI * e) * 0.35, 0); a.rotation.set(0, 4 * e, -0.7 * e); }
         const c = t.charm;
         if (c) {
@@ -327,23 +311,22 @@ export default function Scene3D({ onSelect, api }: Props) {
           c.g.visible = sc > 0.002;
           if (c.g.visible) {
             const lift = ease(clamp01((t.p - 0.15) / 0.85));
-            c.g.position.set(t.o.position.x, t.o.position.y + lift * t.rise, t.o.position.z + 0.9 * lift);
+            const cz = t.o.position.z + 0.9 * lift; // a charm never rises out of the picture, whatever its distance
+            c.g.position.set(t.o.position.x, Math.min(t.o.position.y + lift * t.rise, ((D - cz) / D) * vh * 0.5 - 0.45 * sc), cz);
             c.g.scale.setScalar(sc); c.g.rotation.y += dt * 0.5; c.core.rotation.y += dt * 0.9;
             c.holders.forEach((h, k) => { h.rotation.y += dt * 0.22; c.pivots[k].rotation.z += dt * (2.4 + k * 0.7); });
           }
         }
       }
-      camera.position.x += (mouse.x * 0.9 - camera.position.x) * 0.04;
-      camera.position.y += (camY - mouse.y * 0.5 - camera.position.y) * 0.1;
-      camera.lookAt(camera.position.x * 0.2, camY, 0);
+      camera.position.x += (mouse.x * 1.0 - camera.position.x) * 0.04; camera.position.y += (-mouse.y * 0.6 - camera.position.y) * 0.04; camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
     }
     loop();
     const vis = () => { if (!document.hidden) loop(); }; document.addEventListener("visibilitychange", vis);
     return () => {
-      cancelAnimationFrame(raf); ro.disconnect(); removeEventListener("resize", size); document.removeEventListener("visibilitychange", vis);
-      document.removeEventListener("pointerdown", pdown); document.removeEventListener("pointerup", pup); document.removeEventListener("pointercancel", pcancel);
-      document.removeEventListener("pointermove", pmove); document.documentElement.removeEventListener("pointerleave", pleave); document.body.classList.remove("can-pick");
+      cancelAnimationFrame(raf); io.disconnect(); ro.disconnect(); document.removeEventListener("visibilitychange", vis);
+      hero.removeEventListener("pointerdown", pdown); hero.removeEventListener("pointerup", pup); hero.removeEventListener("pointercancel", pcancel);
+      hero.removeEventListener("pointermove", pmove); hero.removeEventListener("pointerleave", pleave); hero.classList.remove("can-pick"); layer.classList.remove("live");
       api.current = null;
       geos.forEach((x) => x.dispose()); mats.forEach((m) => m.dispose()); pmrem.dispose(); renderer.dispose(); renderer.domElement.remove();
     };

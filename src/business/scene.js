@@ -14,7 +14,7 @@
  * libraries and images used here keep their own licenses.
  */
 
-/** Pure helpers for the floating-medicine backdrop on Home: layout, picking and which shop item a piece stands for. Tested without a browser. */
+/** Pure helpers for the floating medicines in the Home hero: layout, picking and which shop item a piece stands for. Tested without a browser. */
 
 /** A steady pseudo-random number in [0, 1) for a given whole number, so a layout is the same every visit. */
 export const rnd = (n) => {
@@ -68,7 +68,7 @@ export function itemFor(kind, n, stock) {
  * Spread `count` points over a box w wide and h tall (y runs from 0 down to -h) so none sit on top of each other: one point
  * in each cell of a grid, nudged by a steady random amount. z runs from zMin to zMax.
  */
-export function scatter(count, { w, h, zMin = -7, zMax = 1.2, seed = 1 }) {
+export function scatter(count, { w, h, zMin = -3, zMax = 1.4, seed = 1 }) {
   const cols = Math.max(2, Math.round(Math.sqrt((count * w) / h)));
   const rows = Math.ceil(count / cols);
   const cw = w / cols, ch = h / rows;
@@ -90,11 +90,4 @@ export function pickNearest(items, px, py) {
     if (d <= bestD) { bestD = d; best = i; }
   });
   return best;
-}
-
-/** How dark the layer over the scene is, from the scroll position: light behind the hero, deeper once text sits on it. */
-export function dimFor(scrollY, viewH, narrow) {
-  const lo = narrow ? 0.6 : 0.1, hi = narrow ? 0.68 : 0.62;
-  const k = Math.min(1, Math.max(0, scrollY / (viewH * 0.35)));
-  return lo + (hi - lo) * k * k * (3 - 2 * k);
 }

@@ -17,20 +17,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { STOCK } from "../src/shared/data.js";
-import { CHARM_OF, CHARM_TEXT, dimFor, itemFor, KINDS, kindsFor, pickNearest, rnd, scatter } from "../src/business/scene.js";
+import { CHARM_OF, CHARM_TEXT, itemFor, KINDS, kindsFor, pickNearest, rnd, scatter } from "../src/business/scene.js";
 
 test("rnd is steady and stays in range", () => {
   for (let i = 0; i < 200; i++) { const v = rnd(i); assert.ok(v >= 0 && v < 1); assert.equal(v, rnd(i)); }
 });
 
 test("kindsFor gives every kind, numbered within its kind", () => {
-  const k = kindsFor(34);
-  assert.equal(k.length, 34);
+  const k = kindsFor(13);
+  assert.equal(k.length, 13);
   for (const kind of KINDS) assert.ok(k.some((x) => x.kind === kind), kind);
   const caps = k.filter((x) => x.kind === "capsule").map((x) => x.n);
   assert.deepEqual(caps, caps.map((_, i) => i));
-  assert.equal(kindsFor(16).length, 16);
-  for (const kind of KINDS) assert.ok(kindsFor(16).some((x) => x.kind === kind), `phone set has ${kind}`);
+  assert.equal(kindsFor(8).length, 8);
+  for (const kind of KINDS) assert.ok(kindsFor(8).some((x) => x.kind === kind), `phone set has ${kind}`);
 });
 
 test("every kind has a charm and a line for it", () => {
@@ -50,15 +50,15 @@ test("itemFor returns a shop item of a fitting form, the same one each time", ()
 });
 
 test("scatter gives the count, inside the box, the same every time and spread out", () => {
-  const o = { w: 16, h: 28, seed: 4 };
-  const a = scatter(34, o), b = scatter(34, o);
-  assert.equal(a.length, 34);
+  const o = { w: 14, h: 8, seed: 4 };
+  const a = scatter(13, o), b = scatter(13, o);
+  assert.equal(a.length, 13);
   assert.deepEqual(a, b);
-  for (const p of a) { assert.ok(p.x >= -8 && p.x <= 8); assert.ok(p.y <= 0 && p.y >= -28); assert.ok(p.z >= -7 && p.z <= 1.2); }
+  for (const p of a) { assert.ok(p.x >= -7 && p.x <= 7); assert.ok(p.y <= 0 && p.y >= -8); assert.ok(p.z >= -3 && p.z <= 1.4); }
   let min = Infinity;
   for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) min = Math.min(min, Math.hypot(a[i].x - a[j].x, a[i].y - a[j].y));
-  assert.ok(min > 1.2, `closest pair ${min}`);
-  assert.equal(scatter(16, { w: 4.4, h: 28 }).length, 16);
+  assert.ok(min > 1.4, `closest pair ${min}`);
+  assert.equal(scatter(8, { w: 5, h: 6 }).length, 8);
 });
 
 test("pickNearest takes the closest circle and misses empty space", () => {
@@ -66,11 +66,4 @@ test("pickNearest takes the closest circle and misses empty space", () => {
   assert.equal(pickNearest(items, 100, 100), 0);
   assert.equal(pickNearest(items, 145, 100), 1);
   assert.equal(pickNearest(items, 400, 400), -1);
-});
-
-test("the layer over the scene gets darker down the page and never lighter than its floor", () => {
-  assert.ok(Math.abs(dimFor(0, 800, false) - 0.1) < 1e-9);
-  assert.ok(dimFor(0, 800, true) > dimFor(0, 800, false));
-  assert.ok(dimFor(3000, 800, false) <= 0.62 + 1e-9);
-  assert.ok(dimFor(300, 800, false) > dimFor(100, 800, false));
 });

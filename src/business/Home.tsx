@@ -16,7 +16,6 @@
 
 import { ArrowRight, BadgeCheck, MapPin, MessageCircle, Plus, Search, X } from "lucide-react";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { CATEGORIES, COMPLIANCE, SHOP } from "../shared/data.js";
 import { CORNERS, RX_STEPS } from "../shared/content.js";
 import { groupHours, istParts, longDate, openStatus, refillPlan, rupees, STOCK_LABEL, whatsappUrl } from "../shared/logic.js";
@@ -47,8 +46,8 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
   const hours = groupHours(SHOP.hours);
   const count = (cats: string[]) => stock.filter((i) => cats.includes(i.cat)).length;
 
-  // The backdrop: floating 3D medicines (wide screens at once, phones after the first touch). One piece is open at a time and
-  // the page shows that medicine from the shop's list.
+  // The hero's floating 3D medicines (wide screens at once, phones after the first touch). One piece is open at a time and
+  // the page shows that medicine from the shop's list. Without 3D the hero shows drawn capsules instead.
   const on3d = use3DEverywhere();
   const [go, setGo] = useState(false);
   useEffect(() => {
@@ -67,8 +66,7 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
   }, [sel]);
 
   return (
-    <div className="home3d">
-      {createPortal(<div className="scene-bg" aria-hidden>{go && <Suspense fallback={null}><Scene3D onSelect={setSel} api={api} /></Suspense>}</div>, document.body)}
+    <>
       <section className="hero">
         <div className="wrap hero-in">
           <div className="hero-copy">
@@ -87,6 +85,10 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
                 <p role="status">{sel && item ? `Opened ${item.brand}. Found ${CHARM_TEXT[CHARM_OF[sel.kind as keyof typeof CHARM_OF] as keyof typeof CHARM_TEXT]}.` : "Or tap one of the floating pieces."}</p>
               </div>
             )}
+          </div>
+          <div className="scene-bg" aria-hidden>
+            <DrawnPills />
+            {go && <Suspense fallback={null}><Scene3D onSelect={setSel} api={api} /></Suspense>}
           </div>
         </div>
       </section>
@@ -194,7 +196,20 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
       </section>
 
       {sel && item && <MedPop item={item} kind={sel.kind} have={qty(item.id)} add={() => add(item.id)} onClose={() => api.current?.close()} />}
-    </div>
+    </>
+  );
+}
+
+/** The hero's picture before the 3D arrives, and for people who have no 3D: flat capsules, a tablet and a bottle. Hidden once the canvas is up. */
+function DrawnPills() {
+  return (
+    <svg className="drawn" viewBox="0 0 320 320" focusable="false">
+      <g transform="rotate(-32 100 110)"><path d="M72 80h56a28 28 0 0 1 0 56H72a28 28 0 0 1 0-56Z" fill="#f4f6f8" /><path d="M100 80H72a28 28 0 0 0 0 56h28Z" fill="#4a76f0" /></g>
+      <g transform="rotate(24 230 90)"><path d="M204 62h52a24 24 0 0 1 0 48h-52a24 24 0 0 1 0-48Z" fill="#f4f6f8" /><path d="M230 62h-26a24 24 0 0 0 0 48h26Z" fill="#f6b13a" /></g>
+      <circle cx="90" cy="226" r="34" fill="#f4f6f8" /><path d="M90 192a34 34 0 0 0 0 68Z" fill="#dfe4ea" />
+      <g transform="translate(200 190)"><rect x="-8" y="-6" width="16" height="12" rx="3" fill="#8a94a0" transform="translate(0 -4)" /><path d="M-26 6h52a6 6 0 0 1 6 6v56a6 6 0 0 1-6 6h-52a6 6 0 0 1-6-6V12a6 6 0 0 1 6-6Z" fill="#f6b13a" /><rect x="-22" y="26" width="44" height="28" rx="3" fill="#f4f6f8" /><path d="M0 31v18M-9 40h18" stroke="#1f4fd1" strokeWidth="4" /></g>
+      <g transform="rotate(-18 250 270)"><path d="M224 252h52a18 18 0 0 1 0 36h-52a18 18 0 0 1 0-36Z" fill="#f4f6f8" /><path d="M250 252h-26a18 18 0 0 0 0 36h26Z" fill="#2fa35c" /></g>
+    </svg>
   );
 }
 
