@@ -15,14 +15,13 @@
  */
 
 import { House, MessageCircle, Minus, Phone, Pill, Plus, ShoppingBasket } from "lucide-react";
-import { lazy, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CHOOSER_URL, COMPLIANCE, SHOP } from "../shared/data.js";
 import { longDate, openStatus, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
 import { NavLinks, SiteMap } from "../shared/Nav";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { Plates } from "../shared/phone";
-import { GuideBar } from "../shared/guidebar";
 import { TabBar } from "../shared/tabbar";
 import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Splash, store, useNow, useRoute } from "../shared/ui";
@@ -32,6 +31,9 @@ import { useHeaderHide } from "./useHeaderHide";
 
 // The pages after Home, and the shop dashboard, load in chunks of their own, so the first visit carries only what Home needs.
 const loadLater = () => import("./later");
+// Only the plan page uses it, so it is its own small chunk, fetched after the first touch.
+const loadGuide = () => import("../shared/guidebar");
+const GuideBar = lazy(() => loadGuide().then((m) => ({ default: m.GuideBar })));
 const loadAdmin = () => import("./Admin");
 const Admin = lazy(loadAdmin);
 const About = lazy(() => loadLater().then((m) => ({ default: m.About })));
@@ -57,6 +59,7 @@ export default function App() {
   const now = useNow();
   const db = useDb();
   useWarm(loadLater);
+  useWarm(loadGuide);
   useCurtain(CHOOSER_URL);
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
   const { away, lifted, show } = useHeaderHide(false);
@@ -123,7 +126,7 @@ export default function App() {
           <p>On a real site you buy your own domain, in your own name and with your own ID, for the years you choose. The domain, its renewals and any legal matter about it are yours, not ours.</p>
         </div>
       </footer>
-      {route === "plan" ? <GuideBar id="business" /> : (
+      {route === "plan" ? <Suspense fallback={null}><GuideBar id="business" /></Suspense> : (
         <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "medicines", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.business} nav={NAV.business} status={openStatus(SHOP.hours, now)} extra={shopLogin} />
       )}
     </>
