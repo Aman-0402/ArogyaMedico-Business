@@ -22,6 +22,7 @@ import { NavLinks, SiteMap } from "../shared/Nav";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { Plates } from "../shared/phone";
+import { GuideBar } from "../shared/guidebar";
 import { TabBar } from "../shared/tabbar";
 import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Splash, store, useNow, useRoute } from "../shared/ui";
@@ -122,7 +123,9 @@ export default function App() {
           <p>On a real site you buy your own domain, in your own name and with your own ID, for the years you choose. The domain, its renewals and any legal matter about it are yours, not ours.</p>
         </div>
       </footer>
-      <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "medicines", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.business} nav={NAV.business} status={openStatus(SHOP.hours, now)} extra={shopLogin} />
+      {route === "plan" ? <GuideBar id="business" /> : (
+        <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "medicines", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.business} nav={NAV.business} status={openStatus(SHOP.hours, now)} extra={shopLogin} />
+      )}
     </>
   );
 }
