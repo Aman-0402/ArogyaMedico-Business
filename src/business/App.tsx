@@ -22,7 +22,7 @@ import { NavLinks, SiteMap } from "../shared/Nav";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
 import { ContactTiles, Plates } from "../shared/phone";
-import { PageFlow, useWarm } from "../shared/pageflow";
+import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Splash, store, useNow, useRoute } from "../shared/ui";
 import { nextId, update, useDb, type Item } from "./db";
 import Home from "./Home";
@@ -55,6 +55,7 @@ export default function App() {
   const now = useNow();
   const db = useDb();
   useWarm(loadLater);
+  useCurtain(CHOOSER_URL);
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
   const [menu, setMenu] = useState(false);
   const { away, lifted, show } = useHeaderHide(menu);
