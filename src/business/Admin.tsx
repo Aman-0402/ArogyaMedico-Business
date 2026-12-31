@@ -15,24 +15,33 @@
  */
 
 import { AlertTriangle, ArrowLeft, Bell, ClipboardList, HelpCircle, LayoutDashboard, LogOut, Package, Pencil, Plus, RotateCcw, Trash2, Truck } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CATEGORIES, SHOP } from "../shared/data.js";
 import { expiryState, lastMonday, longDate, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
 import { store, useNow, useRoute } from "../shared/ui";
+import { Seg } from "../shared/dash/charts";
+import { DashNav, pageStep, ShowMore, type DashTab } from "../shared/dash/shell";
 import "../shared/dash/dash.css";
 import HowItWorks from "./HowItWorks";
 import Overview, { PhoneSection } from "./Overview";
-import { nextId, reset, update, useDb, type Item, type Order } from "./db";
+import { nextId, orderTotal, reset, update, useDb, type Item, type Order } from "./db";
 
 const session = store<boolean>("arogya-business-admin", false);
-const TABS = [["", "Today", LayoutDashboard], ["orders", "Orders", ClipboardList], ["stock", "Stock", Package], ["expiry", "Expiry", AlertTriangle], ["suppliers", "Suppliers", Truck], ["reminders", "Refill reminders", Bell], ["how", "How it works", HelpCircle]] as const;
-type Tab = (typeof TABS)[number][0];
+const NAV: DashTab[] = [
+  { to: "", label: "Today", Icon: LayoutDashboard },
+  { to: "orders", label: "Orders", Icon: ClipboardList },
+  { to: "stock", label: "Stock", Icon: Package },
+  { to: "expiry", label: "Expiry", Icon: AlertTriangle },
+  { to: "suppliers", label: "Suppliers", Icon: Truck },
+  { to: "reminders", label: "Refill reminders", short: "Refills", Icon: Bell },
+  { to: "how", label: "How it works", Icon: HelpCircle },
+];
 
 export default function Admin() {
   const [ok, setOk] = useState(() => session.get());
   const route = useRoute();
   const sub = route.split("/")[1] ?? "";
-  const tab = (TABS.some((t) => t[0] === sub) ? sub : sub === "phone" ? "" : "") as Tab;
+  const tab = NAV.some((t) => t.to === sub) ? sub : "";
   const db = useDb();
   const now = useNow(60000);
   if (!ok) return <Login onIn={() => { session.set(true); setOk(true); }} />;
@@ -40,8 +49,8 @@ export default function Admin() {
   const newOrders = db.orders.filter((o) => o.status === "new").length;
   return (
     <div className="adm dash">
-      <header className="adm-head">
-        <a href="#/" className="adm-back"><ArrowLeft size={18} aria-hidden />Back to the shop site</a>
+      <header className="dhead adm-head">
+        <a href="#/" className="dback adm-back"><ArrowLeft size={18} aria-hidden /><span className="dl">Back to the shop site</span></a>
         <h1>Shop dashboard</h1>
         <button className="btn small" onClick={() => { session.clear(); setOk(false); }}><LogOut size={16} aria-hidden />Log out</button>
       </header>
@@ -49,12 +58,10 @@ export default function Admin() {
         <span>{fresh.level === "late" ? fresh.text : `Weekly stock update: ${fresh.text.toLowerCase()}. Last on ${longDate(db.updated)}.`}</span>
         <button className="btn small" onClick={() => update((d) => ({ ...d, updated: lastMonday() }))}>Mark this week's update done</button>
       </div>
-      <div className="adm-body">
-        <nav aria-label="Dashboard sections" className="adm-nav">
-          {TABS.map(([id, label, Icon]) => <a key={id} href={`#/admin${id ? `/${id}` : ""}`} aria-current={tab === id ? "page" : undefined}><Icon size={18} aria-hidden />{label}{id === "orders" && newOrders > 0 && <span className="count">{newOrders}</span>}</a>)}
-          <button className="reset" onClick={() => confirm("Put back the sample data? Your changes in this browser will be lost.") && reset()}><RotateCcw size={18} aria-hidden />Reset demo data</button>
-        </nav>
-        <main id="main" className="adm-main" aria-live="polite">
+      <div className="dbody adm-body">
+        <DashNav tabs={NAV.map((t) => (t.to === "orders" ? { ...t, badge: newOrders } : t))} cur={tab} base="admin" pin={4}
+          extra={<button className="reset" onClick={() => confirm("Put back the sample data? Your changes in this browser will be lost.") && reset()}><RotateCcw size={18} aria-hidden />Reset demo data</button>} />
+        <main id="main" className="dmain adm-main" aria-live="polite">
           {tab === "" && <Overview now={now} />}
           {tab === "how" && <HowItWorks />}
           {tab === "stock" && <StockTab />}
@@ -87,9 +94,12 @@ function Login({ onIn }: { onIn: () => void }) {
 
 function StockTab() {
   const { stock } = useDb();
-  const [q, setQ] = useState(""); const [cat, setCat] = useState("all");
+  const [q, setQ] = useState(""); const [cat, setCat] = useState("all"); const [lvl, setLvl] = useState<"all" | Item["stock"]>("all");
   const [edit, setEdit] = useState<Item | "new" | null>(null);
-  const list = searchStock(stock, { query: q, cat });
+  const list = searchStock(stock, { query: q, cat }).filter((i: Item) => lvl === "all" || i.stock === lvl);
+  const [step] = useState(() => pageStep(12)); const [shown, setShown] = useState(step);
+  useEffect(() => setShown(step), [q, cat, lvl, step]);
+  const n = (k: Item["stock"]) => stock.filter((i) => i.stock === k).length;
   return (
     <>
       <div className="adm-tools">
@@ -98,22 +108,25 @@ function StockTab() {
         <label className="field"><span className="sr">Kind</span><select value={cat} onChange={(e) => setCat(e.target.value)}><option value="all">All kinds</option>{CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
         <button className="btn primary small" onClick={() => setEdit("new")}><Plus size={16} aria-hidden />Add a medicine</button>
       </div>
+      <Seg wrap label="Show medicines" value={lvl} onChange={setLvl} options={[{ id: "all", label: `All (${stock.length})` }, { id: "in", label: `In stock (${n("in")})` }, { id: "low", label: `Low (${n("low")})` }, { id: "out", label: `Out (${n("out")})` }]} />
       <div className="scroll" tabIndex={0} role="region" aria-label="Stock table">
-        <table>
+        <table className="stack c3">
           <thead><tr><th scope="col">Medicine</th><th scope="col">Batch</th><th scope="col">Expiry</th><th scope="col" className="num">MRP</th><th scope="col">Stock</th><th scope="col"><span className="sr">Actions</span></th></tr></thead>
           <tbody>
-            {list.map((i: Item) => (
+            {list.slice(0, shown).map((i: Item) => (
               <tr key={i.id}>
                 <th scope="row">{i.brand}<span className="sub">{i.generic} {i.strength}{i.sched !== "otc" && <b className="rx">Rx</b>}</span></th>
-                <td className="nw">{i.batch}</td><td className="nw">{i.expiry}</td><td className="num">{rupees(i.mrp)}</td>
-                <td><select aria-label={`Stock of ${i.brand}`} value={i.stock} onChange={(e) => update((d) => ({ ...d, stock: d.stock.map((x) => (x.id === i.id ? { ...x, stock: e.target.value as Item["stock"] } : x)) }))}>{Object.entries(STOCK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
+                <td className="nw" data-l="Batch">{i.batch}</td><td className="nw" data-l="Expiry">{i.expiry}</td><td className="num" data-l="MRP">{rupees(i.mrp)}</td>
+                <td data-l="Stock" className="s2"><select aria-label={`Stock of ${i.brand}`} value={i.stock} onChange={(e) => update((d) => ({ ...d, stock: d.stock.map((x) => (x.id === i.id ? { ...x, stock: e.target.value as Item["stock"] } : x)) }))}>{Object.entries(STOCK_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td>
                 <td className="acts"><button className="icon" aria-label={`Edit ${i.brand}`} onClick={() => setEdit(i)}><Pencil size={16} /></button>
                   <button className="icon" aria-label={`Delete ${i.brand}`} onClick={() => confirm(`Remove ${i.brand} from the list?`) && update((d) => ({ ...d, stock: d.stock.filter((x) => x.id !== i.id) }))}><Trash2 size={16} /></button></td>
               </tr>
             ))}
           </tbody>
         </table>
+        {list.length === 0 && <p className="empty">No medicine matches. Clear the search or pick another filter.</p>}
       </div>
+      <ShowMore shown={shown} total={list.length} step={step} onMore={() => setShown((n) => n + step)} />
       {edit && <ItemDialog item={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
     </>
   );
@@ -153,15 +166,24 @@ function ItemDialog({ item, onClose }: { item: Item | null; onClose: () => void 
 
 const STATUSES: Order["status"][] = ["new", "confirmed", "delivered", "cancelled"];
 function OrdersTab() {
-  const { orders } = useDb();
+  const { orders, stock } = useDb();
+  const [st, setSt] = useState<"all" | Order["status"]>("all");
+  const [q, setQ] = useState("");
+  const n = (k: Order["status"]) => orders.filter((o) => o.status === k).length;
+  const find = q.trim().toLowerCase();
+  const [step] = useState(() => pageStep(8)); const [shown, setShown] = useState(step);
+  useEffect(() => setShown(step), [st, q, step]);
+  const list = orders.filter((o) => (st === "all" || o.status === st) && (!find || `${o.id} ${o.name} ${o.phone} ${o.area}`.toLowerCase().includes(find)));
   return (
     <>
-      <h2>Orders ({orders.length})</h2>
+      <div className="adm-tools"><h2>Orders ({orders.length})</h2>
+        <label className="field"><span className="sr">Search orders</span><input type="search" placeholder="Search name, phone, area" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
+      <Seg wrap label="Show orders" value={st} onChange={setSt} options={[{ id: "all", label: `All (${orders.length})` }, ...STATUSES.map((k) => ({ id: k, label: `${k[0].toUpperCase()}${k.slice(1)} (${n(k)})` }))]} />
       <p className="note">Orders sent from the shop site's Order page appear here. The pharmacist checks every prescription before anything is handed over.</p>
       <ul className="orders">
-        {orders.map((o) => (
+        {list.slice(0, shown).map((o) => (
           <li key={o.id}>
-            <div className="ohead"><b>Order {o.id}</b><span>{new Date(o.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</span>
+            <div className="ohead"><b>Order {o.id}</b><span className="amt">{rupees(orderTotal(o, stock))}</span><span>{new Date(o.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</span>
               <label className="field inline"><span className="sr">Status of order {o.id}</span><select value={o.status} onChange={(e) => update((d) => ({ ...d, orders: d.orders.map((x) => (x.id === o.id ? { ...x, status: e.target.value as Order["status"] } : x)) }))}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select></label></div>
             <p>{o.name}, {o.phone}. {o.area}.</p>
             <p>{o.lines.map((l) => `${l.brand} x ${l.qty}${l.rx ? " (Rx)" : ""}`).join(", ")}</p>
@@ -169,8 +191,9 @@ function OrdersTab() {
             <a className="btn small" href={whatsappUrl(o.phone, `Hello ${o.name}, this is ${SHOP.name} about your order ${o.id}.`)} target="_blank" rel="noreferrer">Message on WhatsApp</a>
           </li>
         ))}
-        {orders.length === 0 && <li>No orders yet.</li>}
+        {list.length === 0 && <li className="empty">{orders.length === 0 ? "No orders yet." : "No order matches. Clear the search or pick another filter."}</li>}
       </ul>
+      <ShowMore shown={shown} total={list.length} step={step} onMore={() => setShown((n) => n + step)} />
     </>
   );
 }
@@ -222,8 +245,8 @@ function SuppliersTab() {
         <div><button className="btn primary" type="submit">Add to the record</button></div>
       </form>
       <div className="scroll" tabIndex={0} role="region" aria-label="Supplier record">
-        <table><thead><tr><th scope="col">Date</th><th scope="col">Firm and licence</th><th scope="col">Delivery person</th><th scope="col">Invoice</th><th scope="col">Medicines</th></tr></thead>
-          <tbody>{suppliers.map((s) => <tr key={s.id}><td>{s.date}</td><th scope="row">{s.firm}<span className="sub">{s.licence}</span></th><td>{s.person}<span className="sub">{s.idKind} ending {s.idLast4}. {s.phone}</span></td><td>{s.invoice}</td><td>{s.items}</td></tr>)}</tbody></table>
+        <table className="stack"><thead><tr><th scope="col">Date</th><th scope="col">Firm and licence</th><th scope="col">Delivery person</th><th scope="col">Invoice</th><th scope="col">Medicines</th></tr></thead>
+          <tbody>{suppliers.map((s) => <tr key={s.id}><td data-l="Date">{s.date}</td><th scope="row">{s.firm}<span className="sub">{s.licence}</span></th><td data-l="Delivery person" className="full">{s.person}<span className="sub">{s.idKind} ending {s.idLast4}. {s.phone}</span></td><td data-l="Invoice">{s.invoice}</td><td data-l="Medicines" className="full">{s.items}</td></tr>)}</tbody></table>
       </div>
     </>
   );
