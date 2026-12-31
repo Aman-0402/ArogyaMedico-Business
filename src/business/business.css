@@ -15,7 +15,7 @@
  */
 
 /* Business: a working desk. Graphite and white, one signal green, amber for warnings. Dense and tabular. */
-:root { /* Cobalt on graphite with signal amber: a shop-floor tool. Green is kept for "in stock". */ --blue: #1f4fd1; --blue-d: #173ca3; --blue-l: #e1e9fc; --splash-bg: #1f242a; --splash-fg: #ffffff; --splash-a: #4a76f0; --splash-b: #ffb02e; --ink: #16191d; --muted: #555d66; --graphite: #1f242a; --g2: #2c333b; --green: #12803f; --green-l: #dff3e6; --amber: #8a5300; --amber-l: #fff1d0; --red: #9c1c1c; --red-l: #fde8e6; --line: #d5d9de; --bg: #f3f4f6; --surface: #fff; --accent: var(--blue); --accent-ink: #fff; --accent-l: var(--blue-l); --r: 6px; --warn: var(--amber); --bad: var(--red); font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+:root { /* Cobalt on graphite with signal amber: a shop-floor tool. Green is kept for "in stock". */ --blue: #1f4fd1; --blue-d: #173ca3; --blue-l: #e1e9fc; --splash-bg: #1f242a; --splash-fg: #ffffff; --splash-a: #4a76f0; --splash-b: #ffb02e; --ink: #16191d; --mono: "IBM Plex Mono", ui-monospace, monospace; --muted: #555d66; --graphite: #1f242a; --g2: #2c333b; --green: #12803f; --green-l: #dff3e6; --amber: #8a5300; --amber-l: #fff1d0; --red: #9c1c1c; --red-l: #fde8e6; --line: #d5d9de; --bg: #f3f4f6; --surface: #fff; --accent: var(--blue); --accent-ink: #fff; --accent-l: var(--blue-l); --r: 6px; --warn: var(--amber); --bad: var(--red); font-family: "IBM Plex Sans", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
 * { box-sizing: border-box; }
 @media (min-width: 1800px) { html { font-size: 112.5%; } }
 body { margin: 0; font-size: 1rem; line-height: 1.5; }
@@ -186,3 +186,8 @@ td select { min-height: 2.25rem; border: 1.5px solid #8a929b; border-radius: 4px
   .quickbar .btn { flex: 1 1 0; min-width: 0; min-height: 3rem; } .quickbar a[href^="tel:"] { flex: 0 0 3.25rem; padding: 0; }
   .foot { padding-bottom: 6rem; }
 }
+
+/* Phone pass, shared pieces: tiles at the top of the menu sheet, plates in the foot, whole-box ways. */
+@media (max-width: 58rem) { .head nav .kit-sheet-tiles { order: -1; margin: 0.6rem 0 0.4rem; } }
+.foot-lic dd .kit-plates { margin-top: 0.2rem; }
+.ways > div.kit-card:hover { background: #eef2f7; } .ways > div.kit-card:focus-within { outline-offset: -4px; }

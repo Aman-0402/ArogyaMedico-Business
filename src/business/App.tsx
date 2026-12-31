@@ -22,6 +22,7 @@ import { NavLinks, SiteMap } from "../shared/Nav";
 import { About, Club, Contact, Corner, Delivery, Faq, Prescription, Privacy, Refill, Returns, Rules, Services, Tips } from "../shared/pages";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
+import { ContactTiles, Plates } from "../shared/phone";
 import { Splash, store, useNow, useRoute } from "../shared/ui";
 import Admin from "./Admin";
 import { nextId, update, useDb, type Item } from "./db";
@@ -67,6 +68,7 @@ export default function App() {
           <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
             <NavLinks nav={NAV.business} pages={SITEMAP.business} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
             <a className="admin-link" href="#/admin">Shop login</a>
+            <ContactTiles className="kit-sheet-tiles" />
           </nav>
         </div>
       </header>
@@ -99,8 +101,8 @@ export default function App() {
           <div className="foot-lic">
             <p><b>{SHOP.name}</b>, {SHOP.address}</p>
             <dl>
-              <div><dt>Drug licence</dt><dd className="mono">{COMPLIANCE.licence.numbers.join("  ")}</dd></div>
-              <div><dt>Pharmacist</dt><dd>{COMPLIANCE.pharmacist.name}, {COMPLIANCE.pharmacist.degree}. Registration no. <span className="mono">{COMPLIANCE.pharmacist.number}</span></dd></div>
+              <div><dt>Drug licence</dt><dd><Plates numbers={COMPLIANCE.licence.numbers} /></dd></div>
+              <div><dt>Pharmacist</dt><dd>{COMPLIANCE.pharmacist.name}, {COMPLIANCE.pharmacist.degree}. Registration no.<Plates numbers={[COMPLIANCE.pharmacist.number]} /></dd></div>
               <div><dt>Stock updated</dt><dd>{longDate(db.updated)}</dd></div>
             </dl>
           </div>

@@ -61,23 +61,23 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
 
       <section className="wrap ways" aria-labelledby="ways-t">
         <h2 id="ways-t" className="sr">Three ways to get your medicine</h2>
-        <div>
+        <div className="kit-card">
           <h3>Come to the shop</h3>
           <p className="mono">{SHOP.address.split(",").slice(0, 3).join(",")}</p>
           <dl className="hours">{hours.map((h) => <div key={h.label}><dt>{h.label}</dt><dd>{h.text}</dd></div>)}</dl>
-          <a className="more" href={maps} target="_blank" rel="noreferrer"><MapPin size={18} aria-hidden />Get directions</a>
+          <a className="more stretch" href={maps} target="_blank" rel="noreferrer"><MapPin size={18} aria-hidden />Get directions</a>
         </div>
-        <div>
+        <div className="kit-card">
           <h3>Send the prescription</h3>
           <p className="mono">Photo on WhatsApp</p>
           <p>Our registered pharmacist reads every line before anything is packed, then tells you the total and the time.</p>
-          <a className="more" href="#/prescription">How it works<ArrowRight size={18} aria-hidden /></a>
+          <a className="more stretch" href="#/prescription">How it works<ArrowRight size={18} aria-hidden /></a>
         </div>
-        <div>
+        <div className="kit-card">
           <h3>Have it brought</h3>
           <p className="mono">Within {SHOP.delivery.km} km, free above {rupees(SHOP.delivery.freeAbove)}</p>
           <p>{SHOP.delivery.areas.join(", ")}. You pay at your door, not before.</p>
-          <a className="more" href="#/delivery">Delivery details<ArrowRight size={18} aria-hidden /></a>
+          <a className="more stretch" href="#/delivery">Delivery details<ArrowRight size={18} aria-hidden /></a>
         </div>
       </section>
 
