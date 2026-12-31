@@ -59,7 +59,7 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
         </div>
       </section>
 
-      <section className="wrap ways" aria-labelledby="ways-t">
+      <section className="wrap ways below" aria-labelledby="ways-t">
         <h2 id="ways-t" className="sr">Three ways to get your medicine</h2>
         <div className="kit-card">
           <h3>Come to the shop</h3>
@@ -81,7 +81,7 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
         </div>
       </section>
 
-      <section className="wrap rxband" aria-labelledby="rx-t">
+      <section className="wrap rxband below" aria-labelledby="rx-t">
         <figure className="rx-photo">
           <Photo name="counter" alt="A pharmacist handing a medicine bottle to a customer across the counter" w={900} h={675} />
           <p className="stamp" aria-hidden><b>Rx</b><span>checked by the pharmacist</span></p>
@@ -99,7 +99,7 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
         </div>
       </section>
 
-      <section className="wrap corners" aria-labelledby="corners-t">
+      <section className="wrap corners below" aria-labelledby="corners-t">
         <div>
           <h2 id="corners-t">Care for the long haul</h2>
           <p className="lead">Most of our regular customers take a medicine every day. These corners keep what they need in one place.</p>
@@ -120,7 +120,7 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
 
       <Refill />
 
-      <section className="wrap licence" aria-labelledby="lic-t">
+      <section className="wrap licence below" aria-labelledby="lic-t">
         <h2 id="lic-t"><BadgeCheck size={24} aria-hidden />Licensed and registered</h2>
         <div className="lic-grid">
           <div className="plate">
@@ -144,7 +144,7 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
         <p className="plate-fine">{COMPLIANCE.sample} <a href="#/rules">Licence and rules</a></p>
       </section>
 
-      <section className="wrap kinds" aria-labelledby="kinds-t">
+      <section className="wrap kinds below" aria-labelledby="kinds-t">
         <h2 id="kinds-t">Browse by kind</h2>
         <ul>
           {CATEGORIES.map((c: { id: string; label: string }) => (
@@ -162,7 +162,7 @@ function Refill() {
   const plan = refillPlan({ perStrip: Number(f.perStrip), strips: Number(f.strips), perDay: Number(f.perDay), from: istParts().iso });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   return (
-    <section className="refill" aria-labelledby="refill-t">
+    <section className="refill below" aria-labelledby="refill-t">
       <div className="wrap refill-in">
         <div>
           <h2 id="refill-t">Never run out of a monthly medicine</h2>

@@ -57,6 +57,11 @@ table { border-collapse: collapse; width: 100%; min-width: 40rem; } th, td { tex
 .facts { margin: 0; } .facts div { display: grid; grid-template-columns: 7.5rem 1fr; gap: 0.8rem; padding-block: 0.5rem; border-bottom: 1px solid var(--line); } .facts div:last-child { border-bottom: 0; } .facts dt { color: var(--muted); } .facts dd { margin: 0; font-weight: 600; }
 .pharm { display: flex; gap: 1rem; align-items: center; } .pharm p { margin: 0; } .who { font-weight: 700; font-size: 1.1rem; }
 .ruleslist { display: grid; gap: 0.5rem; padding-left: 1.2rem; max-width: 72ch; }
+/* Sections below the first screen, and the footer, skip layout and paint until the visitor scrolls near them. The first layout then covers
+   the header and the hero only (about 350 objects instead of 770), which cut its time by two thirds. `auto` remembers the real height once drawn.
+   Sizes are close to the real ones (phone, then desktop) so the scrollbar barely moves. */
+.below, .foot { content-visibility: auto; contain-intrinsic-size: auto 22rem; } .foot { contain-intrinsic-size: auto 40rem; }
+@media (max-width: 56rem) { .below { contain-intrinsic-size: auto 46rem; } .foot { contain-intrinsic-size: auto 90rem; } }
 .foot { background: var(--graphite); color: #c7cdd4; padding-block: 1.8rem; font-size: 0.92rem; } .foot a { color: #fff; } .foot p { margin: 0 0 0.5rem; max-width: 90ch; }
 
 /* The shop dashboard */
