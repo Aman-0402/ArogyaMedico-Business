@@ -14,14 +14,21 @@
  * libraries and images used here keep their own licenses.
  */
 
-import { ArrowRight, BadgeCheck, MapPin, MessageCircle, Search } from "lucide-react";
-import { useState } from "react";
+import { ArrowRight, BadgeCheck, MapPin, MessageCircle, Plus, Search, X } from "lucide-react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { CATEGORIES, COMPLIANCE, SHOP } from "../shared/data.js";
 import { CORNERS, RX_STEPS } from "../shared/content.js";
-import { groupHours, istParts, longDate, openStatus, refillPlan, rupees, whatsappUrl } from "../shared/logic.js";
+import { groupHours, istParts, longDate, openStatus, refillPlan, rupees, STOCK_LABEL, whatsappUrl } from "../shared/logic.js";
+import { use3DEverywhere } from "../shared/phone";
 import { Avatar, Photo } from "../shared/ui";
+import { CHARM_OF, CHARM_TEXT, itemFor } from "./scene.js";
+import type { SceneApi, Sel } from "./Scene3D";
 import Strip from "./Strip";
 import type { Item } from "./db";
+
+// The floating medicines load after the page has painted, so the first screen is the dark gradient and the words.
+const Scene3D = lazy(() => import("./Scene3D"));
 
 const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(SHOP.mapQuery)}`;
 const OFTEN = ["Paracetamol", "Metformin", "Amlodipine", "ORS"];
@@ -40,23 +47,56 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
   const hours = groupHours(SHOP.hours);
   const count = (cats: string[]) => stock.filter((i) => cats.includes(i.cat)).length;
 
+  // The backdrop: floating 3D medicines (wide screens at once, phones after the first touch). One piece is open at a time and
+  // the page shows that medicine from the shop's list.
+  const on3d = use3DEverywhere();
+  const [go, setGo] = useState(false);
+  useEffect(() => {
+    if (!on3d) return;
+    const t = setTimeout(() => setGo(true), 700);
+    return () => clearTimeout(t);
+  }, [on3d]);
+  const api = useRef<SceneApi | null>(null);
+  const [sel, setSel] = useState<Sel>(null);
+  const item = sel ? itemFor(sel.kind, sel.n, stock) : null;
+  useEffect(() => {
+    if (!sel) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") api.current?.close(); };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [sel]);
+
   return (
-    <>
+    <div className="home3d">
+      {createPortal(<div className="scene-bg" aria-hidden>{go && <Suspense fallback={null}><Scene3D onSelect={setSel} api={api} /></Suspense>}</div>, document.body)}
       <section className="hero">
         <div className="wrap hero-in">
           <div className="hero-copy">
             <p className={`status ${status.open ? "ok" : ""}`}>{status.text}</p>
             <h1>Check the shelf before you walk over.</h1>
-            <p className="lead">The pharmacist updates this strip every week. Tap a pocket to see what is on the shelf, add it to your order and send the order on WhatsApp.</p>
+            <p className="lead">The pharmacist updates the shelf every week. Search it here, read the stock strip below, and send your order on WhatsApp.</p>
             <form className="bigsearch" role="search" onSubmit={(e) => { e.preventDefault(); location.hash = `#/medicines?q=${encodeURIComponent(q)}`; }}>
               <Search size={20} aria-hidden /><label className="sr" htmlFor="home-q">Search the stock list</label>
               <input id="home-q" type="search" placeholder="Search a medicine" value={q} onChange={(e) => setQ(e.target.value)} />
               <button className="btn primary" type="submit">Search</button>
             </form>
             <p className="often">Often asked for: {OFTEN.map((w, i) => <span key={w}>{i > 0 && ", "}<a href={`#/medicines?q=${encodeURIComponent(w)}`}>{w}</a></span>)}</p>
+            {go && (
+              <div className="scene-ctl">
+                <button type="button" className="btn" onClick={() => (sel ? api.current?.close() : api.current?.openNext())}>{sel ? "Close it" : "Open a medicine"}</button>
+                <p role="status">{sel && item ? `Opened ${item.brand}. Found ${CHARM_TEXT[CHARM_OF[sel.kind as keyof typeof CHARM_OF] as keyof typeof CHARM_TEXT]}.` : "Or tap one of the floating pieces."}</p>
+              </div>
+            )}
           </div>
-          <Strip stock={stock} updated={updated} fresh={fresh.text} qty={qty} add={add} />
         </div>
+      </section>
+
+      <section className="wrap shelf below" aria-labelledby="shelf-t">
+        <div>
+          <h2 id="shelf-t">This week's stock strip</h2>
+          <p className="lead">Every pocket is a medicine on our shelf. A full pocket is in stock, a half pocket is running low and an empty one is out. Tap a pocket to read it and add it to your order.</p>
+        </div>
+        <Strip stock={stock} updated={updated} fresh={fresh.text} qty={qty} add={add} />
       </section>
 
       <section className="wrap ways below" aria-labelledby="ways-t">
@@ -152,7 +192,29 @@ export default function Home({ now, stock, updated, fresh, qty, add }: Props) {
           ))}
         </ul>
       </section>
-    </>
+
+      {sel && item && <MedPop item={item} kind={sel.kind} have={qty(item.id)} add={() => add(item.id)} onClose={() => api.current?.close()} />}
+    </div>
+  );
+}
+
+/** The card that opens with a floating piece: the medicine it stands for, with the same buttons as the stock strip. */
+function MedPop({ item, kind, have, add, onClose }: { item: Item; kind: string; have: number; add: () => void; onClose: () => void }) {
+  const shelf = CATEGORIES.find((c: { id: string; label: string }) => c.id === item.cat)?.label.toLowerCase() ?? "shop";
+  return (
+    <aside className="med-pop" aria-label="The medicine you opened">
+      <button type="button" className="mp-x" onClick={onClose} aria-label="Close"><X size={20} aria-hidden /></button>
+      <p className="mp-kind">{item.form} from the {shelf} shelf</p>
+      <p className="mp-name"><b>{item.brand}</b><span className={`tag ${item.stock}`}>{STOCK_LABEL[item.stock as keyof typeof STOCK_LABEL]}</span></p>
+      <p className="mp-sub">{item.generic}, {item.strength}. {item.pack}. {item.sched !== "otc" ? "Prescription needed. " : ""}<span className="mono">{rupees(item.mrp)}</span></p>
+      <p className="mp-charm">You found {CHARM_TEXT[CHARM_OF[kind as keyof typeof CHARM_OF] as keyof typeof CHARM_TEXT]}.</p>
+      <div className="row">
+        {item.stock === "out"
+          ? <a className="btn small" href={`#/medicines?q=${encodeURIComponent(item.generic)}`}><Search size={16} aria-hidden />Same medicine, other brands</a>
+          : <button type="button" className="btn small primary" onClick={add}><Plus size={16} aria-hidden />{have ? `Added ${have}, add one more` : "Add to my order"}</button>}
+        <a className="btn small" href={`#/medicines?q=${encodeURIComponent(item.brand)}`}>See in the list</a>
+      </div>
+    </aside>
   );
 }
 
