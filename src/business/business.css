@@ -98,15 +98,9 @@ td select { min-height: 2.25rem; border: 1.5px solid #8a929b; border-radius: 4px
 .head nav a:hover { background: var(--blue-l); } .head nav a[aria-current="page"] { color: var(--blue-d); border-color: var(--blue); }
 .navg > button { border-radius: 0; border-bottom: 3px solid transparent; } .navg > button[data-active] { background: transparent; box-shadow: none; border-color: var(--blue); color: var(--blue-d); }
 .head nav .admin-link { margin-left: 0.5rem; border: 1.5px solid var(--ink); border-radius: 4px; border-bottom-width: 1.5px; }
-.menu-btn { display: none; min-width: 2.75rem; min-height: 2.75rem; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); border-radius: 4px; cursor: pointer; }
-@media (max-width: 58rem) {
-  .menu-btn { display: inline-grid; place-items: center; }
-  .head nav { display: none; position: absolute; left: 0; right: 0; top: 100%; background: #fff; padding: 0.25rem 1rem 1.2rem; flex-direction: column; flex-wrap: nowrap; align-items: stretch; max-height: calc(100dvh - 5.5rem); overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); box-shadow: 0 24px 40px -20px rgb(0 0 0 / 0.55); }
-  .head nav.open { display: flex; }
-  .head nav a { min-height: 3.25rem; font-size: 1.15rem; border-bottom: 1px solid var(--line); }
-  .head nav .navg-list a { font-size: 1.05rem; font-weight: 500; min-height: 3rem; border-bottom: 1px solid var(--line); }
-  .head nav .admin-link { margin: 0.9rem 0 0; justify-content: center; border-bottom-width: 1.5px; }
-}
+@media (max-width: 58rem) { .head nav { display: none; } }
+/* The header never slides away on a wide screen; on a phone the bottom bar stays while it does. */
+@media (min-width: 58.01rem) { .head.away { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .head { transition: none; } }
 
 .hero { background: linear-gradient(#fff, #eceff2); border-bottom: 1px solid var(--line); }
@@ -185,14 +179,7 @@ td select { min-height: 2.25rem; border: 1.5px solid #8a929b; border-radius: 4px
 .foot-lic { margin-bottom: 1rem; } .foot-lic p { margin: 0; } .foot-lic dl { display: grid; gap: 0.35rem; margin: 0.7rem 0 0; } .foot-lic dl div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 0.8rem; } .foot-lic dt { color: #aab4be; } .foot-lic dd { margin: 0; color: #fff; overflow-wrap: anywhere; }
 @media (max-width: 40rem) { .foot-lic dl div { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
-.quickbar { display: none; }
-@media (max-width: 58rem) {
-  .quickbar { position: fixed; inset: auto 0 0 0; z-index: 9; display: flex; gap: 0.5rem; padding: 0.6rem 0.75rem calc(0.6rem + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
-  .quickbar .btn { flex: 1 1 0; min-width: 0; min-height: 3rem; } .quickbar a[href^="tel:"] { flex: 0 0 3.25rem; padding: 0; }
-  .foot { padding-bottom: 6rem; }
-}
 
 /* Phone pass, shared pieces: tiles at the top of the menu sheet, plates in the foot, whole-box ways. */
-@media (max-width: 58rem) { .head nav .kit-sheet-tiles { order: -1; margin: 0.6rem 0 0.4rem; } }
 .foot-lic dd .kit-plates { margin-top: 0.2rem; }
 .ways > div.kit-card:hover { background: #eef2f7; } .ways > div.kit-card:focus-within { outline-offset: -4px; }

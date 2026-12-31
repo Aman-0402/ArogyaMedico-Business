@@ -14,14 +14,15 @@
  * libraries and images used here keep their own licenses.
  */
 
-import { Menu, MessageCircle, Minus, Phone, Plus, X } from "lucide-react";
+import { House, MessageCircle, Minus, Phone, Pill, Plus, ShoppingBasket } from "lucide-react";
 import { lazy, useEffect, useMemo, useState } from "react";
 import { CATEGORIES, CHOOSER_URL, COMPLIANCE, SHOP } from "../shared/data.js";
-import { longDate, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
+import { longDate, openStatus, orderMessage, rupees, searchStock, stockFreshness, STOCK_LABEL, validPhone, whatsappUrl } from "../shared/logic.js";
 import { NavLinks, SiteMap } from "../shared/Nav";
 import PlanGuide, { Ribbon } from "../shared/PlanGuide";
 import { NAV, SITEMAP } from "../shared/sitemap.js";
-import { ContactTiles, Plates } from "../shared/phone";
+import { Plates } from "../shared/phone";
+import { TabBar } from "../shared/tabbar";
 import { PageFlow, useCurtain, useWarm } from "../shared/pageflow";
 import { Splash, store, useNow, useRoute } from "../shared/ui";
 import { nextId, update, useDb, type Item } from "./db";
@@ -57,22 +58,14 @@ export default function App() {
   useWarm(loadLater);
   useCurtain(CHOOSER_URL);
   const [cart, setCart] = useState<Line[]>(() => cartStore.get());
-  const [menu, setMenu] = useState(false);
-  const { away, lifted, show } = useHeaderHide(menu);
+  const { away, lifted, show } = useHeaderHide(false);
   useEffect(() => cartStore.set(cart), [cart]);
-  useEffect(() => { setMenu(false); scrollTo(0, 0); }, [route]);
-  useEffect(() => {
-    if (!menu) return;
-    const before = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    addEventListener("keydown", onKey);
-    return () => { document.body.style.overflow = before; removeEventListener("keydown", onKey); };
-  }, [menu]);
+  useEffect(() => { scrollTo(0, 0); }, [route]);
   const add = (id: number) => setCart((c) => (c.some((l) => l.id === id) ? c.map((l) => (l.id === id ? { ...l, qty: l.qty + 1 } : l)) : [...c, { id, qty: 1 }]));
   const change = (id: number, d: number) => setCart((c) => c.flatMap((l) => (l.id !== id ? [l] : l.qty + d < 1 ? [] : [{ ...l, qty: l.qty + d }])));
   const fresh = stockFreshness(db.updated, now);
   const count = cart.reduce((n, l) => n + l.qty, 0);
+  const shopLogin = <a className="admin-link" href="#/admin" onPointerEnter={() => void loadAdmin()} onFocus={() => void loadAdmin()} onTouchStart={() => void loadAdmin()}>Shop login</a>;
 
   if (page === "admin") return <PageFlow k="admin"><Admin /></PageFlow>;
   return (
@@ -83,11 +76,9 @@ export default function App() {
       <header className={`head${away ? " away" : ""}${lifted ? " lifted" : ""}`} onFocusCapture={show}>
         <div className="wrap head-in">
           <a className="brand" href="#/"><svg className="cross" viewBox="0 0 24 24" aria-hidden><path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" /></svg><span>{SHOP.name}<small>Chemist and druggist</small></span></a>
-          <button type="button" className="menu-btn" aria-expanded={menu} aria-controls="nav" onClick={() => setMenu(!menu)}>{menu ? <X size={22} aria-label="Close menu" /> : <Menu size={22} aria-label="Open menu" />}</button>
-          <nav id="nav" className={menu ? "open" : ""} aria-label="Pages">
+          <nav id="nav" aria-label="Pages">
             <NavLinks nav={NAV.business} pages={SITEMAP.business} route={route} badge={(id) => (id === "order" && count > 0 ? <span className="count">{count}</span> : null)} />
-            <a className="admin-link" href="#/admin" onPointerEnter={() => void loadAdmin()} onFocus={() => void loadAdmin()} onTouchStart={() => void loadAdmin()}>Shop login</a>
-            <ContactTiles className="kit-sheet-tiles" />
+            {shopLogin}
           </nav>
         </div>
       </header>
@@ -131,11 +122,7 @@ export default function App() {
           <p>On a real site you buy your own domain, in your own name and with your own ID, for the years you choose. The domain, its renewals and any legal matter about it are yours, not ours.</p>
         </div>
       </footer>
-      <nav className="quickbar" aria-label="Quick actions">
-        <a className="btn" href={`tel:+91${SHOP.phone}`} aria-label="Call the shop"><Phone size={20} aria-hidden /></a>
-        <a className="btn" href={whatsappUrl(SHOP.phone, `Hello ${SHOP.name}, I have a question.`)} target="_blank" rel="noreferrer"><MessageCircle size={18} aria-hidden />WhatsApp</a>
-        <a className="btn primary" href="#/order">{count > 0 ? `My order (${count})` : "My order"}</a>
-      </nav>
+      <TabBar route={route} tabs={[{ to: "", label: "Home", Icon: House }, { to: "medicines", label: "Medicines", Icon: Pill }, { to: "order", label: "Order", Icon: ShoppingBasket, badge: count }]} pages={SITEMAP.business} nav={NAV.business} status={openStatus(SHOP.hours, now)} extra={shopLogin} />
     </>
   );
 }
